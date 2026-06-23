@@ -1,0 +1,76 @@
+Login validation fix
+
+Problem:
+The Login button has this code:
+onClick={() => {
+  navigate("/panel")
+}}
+
+Because of that, when you click Login, React runs navigate("/panel") immediately.
+So it goes to the panel page even if email and password are empty.
+That onClick is bypassing your validation flow.
+
+Why it happens:
+Your form already uses:
+onSubmit={handleClick}
+
+And handleClick already does:
+1. e.preventDefault()
+2. handleValidate(formData)
+
+So the correct place to decide navigation is inside handleValidate, not directly on the button.
+
+Correct solution:
+1. Remove onClick from the Login button.
+2. After validation passes, call navigate("/panel") inside handleValidate.
+
+Use this code in Login.jsx:
+
+const handleClick = (e) => {
+  e.preventDefault();
+  handleValidate(formData);
+};
+
+const handleValidate = (formData) => {
+  const formError = {};
+
+  if (!formData.email) {
+    formError.email = "Email is required";
+  }
+
+  if (!formData.password) {
+    formError.password = "Password is required";
+  }
+
+  setError(formError);
+
+  if (!formData.email || !formData.password) {
+    console.log("Validation errors:", formError);
+    return;
+  }
+
+  console.log("api data", formData);
+  navigate("/panel");
+};
+
+And make your button like this:
+
+<button
+  className="w-full rounded-md bg-indigo-900 py-2 text-white transition hover:bg-indigo-800"
+  type="submit"
+>
+  Login
+</button>
+
+Important idea:
+- Button click should submit the form
+- Validation should run first
+- Navigation should happen only after validation succeeds
+
+Simple flow:
+User clicks Login
+-> form onSubmit runs
+-> handleClick runs
+-> handleValidate checks fields
+-> if fields are empty, show errors and stop
+-> if fields are filled, then navigate to /panel
